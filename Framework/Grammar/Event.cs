@@ -13,7 +13,8 @@ public readonly ref struct Event(
     ReadOnlySpan<char> eventName,
     ReadOnlySpan<char> handlerName,
     uint parentDepth,
-    ReadOnlySpan<char> parentType
+    ReadOnlySpan<char> parentType,
+    bool isView
 )
 {
     /// <summary>
@@ -36,4 +37,9 @@ public readonly ref struct Event(
     /// The type name of the parent to walk up to for a context redirect. Exclusive with <see cref="ParentDepth"/>.
     /// </summary>
     public ReadOnlySpan<char> ParentType { get; } = parentType;
+
+    /// <summary>
+    /// Whether it refers to an ancestor view instead of a context object
+    /// </summary>
+    public bool IsView { get; } = isView;
 }

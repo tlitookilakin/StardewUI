@@ -50,7 +50,20 @@ public class ViewNodeFactory(
         IResolutionScope resolutionScope
     )
     {
-        return CreateNodeChild(node, nodeTransformers, null, resolutionScope).Node;
+        return CreateNodeChild(node, nodeTransformers, null, resolutionScope, null).Node;
+    }
+
+    /// <summary>Represents the ancestors of the current context view</summary>
+    public record class ViewParent(ViewParent? Parent, IViewNode Node, string Tag)
+    {
+        /// <summary>
+        /// Binding context for the view
+        /// </summary>
+        public BindingContext? Context 
+        {
+            get => field;
+            set => field ??= value;
+        }
     }
 
     record SwitchContext(IViewNode Node, IAttribute Attribute, IResolutionScope ResolutionScope);
@@ -59,7 +72,8 @@ public class ViewNodeFactory(
         SNode node,
         IReadOnlyList<INodeTransformer> nodeTransformers,
         SwitchContext? switchContext,
-        IResolutionScope resolutionScope
+        IResolutionScope resolutionScope,
+        ViewParent? parent
     )
     {
         using var _ = Trace.Begin(this, nameof(CreateNode));
@@ -67,7 +81,8 @@ public class ViewNodeFactory(
             node,
             nodeTransformers,
             switchContext,
-            resolutionScope
+            resolutionScope,
+            parent
         );
         var backoffDecorator = new BackoffNodeDecorator(innerNode, BackoffRule.Default);
         var updatingDecorator = new ContextUpdatingNodeDecorator(backoffDecorator, ContextUpdateTracker.Instance);
@@ -78,7 +93,8 @@ public class ViewNodeFactory(
         SNode node,
         IReadOnlyList<INodeTransformer> nodeTransformers,
         SwitchContext? switchContext,
-        IResolutionScope resolutionScope
+        IResolutionScope resolutionScope,
+        ViewParent? parent
     )
     {
         var structuralAttributes = StructuralAttributes.Get(node.Attributes);
@@ -138,7 +154,8 @@ public class ViewNodeFactory(
                         doc.Root,
                         GetNodeTransformers(doc),
                         switchContext,
-                        resolutionScopeFactory.CreateForDocument(doc)
+                        resolutionScopeFactory.CreateForDocument(doc),
+                        parent
                     ).Node;
                 },
                 assetNameAttribute,
@@ -167,7 +184,8 @@ public class ViewNodeFactory(
                     switchContext.ResolutionScope,
                     switchContext.Attribute,
                     resolutionScope,
-                    caseAttr
+                    caseAttr,
+                    parent
                 )
                 {
                     LeftContextSelector = () => switchContext.Node.Context,
@@ -195,7 +213,7 @@ public class ViewNodeFactory(
                     childNodes = childNodes.SelectMany(transformer.Transform);
                 }
                 defaultViewNode.Children = childNodes
-                    .Select(n => CreateNodeChild(n, nodeTransformers, nextSwitchContext, resolutionScope))
+                    .Select(n => CreateNodeChild(n, nodeTransformers, nextSwitchContext, resolutionScope, new(parent, viewNode, node.Tag)))
                     .ToList();
             }
             return new(result, structuralAttributes.Outlet?.Value);

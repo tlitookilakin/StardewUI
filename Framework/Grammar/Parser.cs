@@ -124,7 +124,7 @@ public ref struct DocumentReader(Lexer lexer)
                 var quotedExpression = lexer.Current.Text;
                 lexer.ReadRequiredToken(TokenType.Quote);
                 lexer.ReadRequiredToken(TokenType.ArgumentSeparator, TokenType.ArgumentListEnd);
-                Argument = new(ArgumentExpressionType.Literal, quotedExpression, 0, []);
+                Argument = new(ArgumentExpressionType.Literal, quotedExpression, 0, [], false);
                 return true;
             case TokenType.ArgumentPrefix:
                 defaultExpressionType = lexer.Current.Text switch
@@ -143,11 +143,12 @@ public ref struct DocumentReader(Lexer lexer)
                     AttributeValueType.InputBinding,
                     TokenType.Name,
                     out var parentDepth,
-                    out var parentType
+                    out var parentType,
+                    out var isView
                 );
                 var expression = lexer.Current.Text;
                 lexer.ReadRequiredToken(TokenType.ArgumentSeparator, TokenType.ArgumentListEnd);
-                Argument = new(defaultExpressionType, expression, parentDepth, parentType);
+                Argument = new(defaultExpressionType, expression, parentDepth, parentType, isView);
                 return true;
         }
     }
@@ -307,9 +308,11 @@ public ref struct DocumentReader(Lexer lexer)
         AttributeValueType valueType,
         TokenType expressionTokenType,
         out uint parentDepth,
-        out ReadOnlySpan<char> parentType
+        out ReadOnlySpan<char> parentType,
+        out bool isView
     )
     {
+        isView = false;
         parentDepth = 0;
         parentType = [];
         if (lexer.Current.Type == TokenType.ContextParent)
@@ -343,6 +346,21 @@ public ref struct DocumentReader(Lexer lexer)
             lexer.ReadRequiredToken(TokenType.NameSeparator);
             lexer.ReadRequiredToken(expressionTokenType);
         }
+        else if (lexer.Current.Type == TokenType.ViewAncestor)
+        {
+            if (!valueType.IsContextBinding())
+            {
+                throw ParserException.ForCurrentToken(
+                    lexer,
+                    $"Parent context modifier ({lexer.Current.Text}) is not allowed for attributes with type "
+                        + $"{valueType}; the attribute must be an input, output or 2-way context binding."
+                );
+            }
+            lexer.ReadRequiredToken(expressionTokenType);
+            parentType = lexer.Current.Text;
+            lexer.ReadRequiredToken(TokenType.NameSeparator);
+            lexer.ReadRequiredToken(expressionTokenType);
+        }
         return valueType;
     }
 
@@ -359,7 +377,7 @@ public ref struct DocumentReader(Lexer lexer)
         );
         if (lexer.Current.Type == TokenType.Quote)
         {
-            Attribute = new(name, type, isNegated, valueType, "", 0, "");
+            Attribute = new(name, type, isNegated, valueType, "", 0, "", false);
             return;
         }
         if (lexer.Current.Type == TokenType.BindingModifier)
@@ -367,12 +385,12 @@ public ref struct DocumentReader(Lexer lexer)
             valueType = GetBindingType(lexer.Current.Text);
             lexer.ReadRequiredToken(TokenType.ContextParent, TokenType.ContextAncestor, TokenType.Literal);
         }
-        ReadContextRedirectTokens(valueType, TokenType.Literal, out var parentDepth, out var parentType);
+        ReadContextRedirectTokens(valueType, TokenType.Literal, out var parentDepth, out var parentType, out var isView);
         var attributeValue = lexer.Current.Text;
         // We don't bother trying to enforce that the end token matches the start token because the Lexer will
         // have already failed to parse the literal if it doesn't match.
         lexer.ReadRequiredToken(TokenType.Quote, TokenType.BindingEnd);
-        Attribute = new(name, type, isNegated, valueType, attributeValue, parentDepth, parentType);
+        Attribute = new(name, type, isNegated, valueType, attributeValue, parentDepth, parentType, isView);
     }
 
     private void ReadNextEvent(ReadOnlySpan<char> name)
@@ -382,11 +400,12 @@ public ref struct DocumentReader(Lexer lexer)
             AttributeValueType.InputBinding,
             TokenType.Name,
             out var parentDepth,
-            out var parentType
+            out var parentType,
+            out var isView
         );
         var handlerName = lexer.Current.Text;
         lexer.ReadRequiredToken(TokenType.ArgumentListStart);
-        Event = new(name, handlerName, parentDepth, parentType);
+        Event = new(name, handlerName, parentDepth, parentType, isView);
     }
 }
 

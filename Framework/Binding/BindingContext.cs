@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
+using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -33,17 +34,46 @@ public record BindingContext(IObjectDescriptor Descriptor, object Data, BindingC
     /// Resolves a redirected context, using this context as the starting point.
     /// </summary>
     /// <param name="redirect">The redirect data.</param>
+    /// <param name="parent">The view parent context</param>
     /// <returns>The resolved <see cref="BindingContext"/>, or <c>null</c> if the <paramref name="redirect"/> does not
     /// resolve to a valid context.</returns>
-    public BindingContext? Redirect(ContextRedirect? redirect)
+    public BindingContext? Redirect(ContextRedirect? redirect, ViewParent? parent)
     {
         return redirect switch
         {
             null => this,
             ContextRedirect.Distance(uint depth) => GetAncestor(depth),
             ContextRedirect.Type(string typeName) => GetAncestor(typeName),
+            ContextRedirect.View(string tag) => GetViewAncestor(tag, parent),
             _ => null,
         };
+    }
+
+    private BindingContext? GetViewAncestor(string name, ViewParent? parent)
+    {
+        if (parent is null)
+            return null;
+
+        ViewParent? view = parent;
+        if (name is not "")
+        {
+            for (; true; view = view.Parent)
+            {
+                if (view.Tag == name)
+                    break;
+
+                if (view.Parent is null)
+                    return null;
+            }
+        }
+
+        var widget =
+            parent.Node.Views.Count != 0 ? parent.Node.Views[0] :
+            parent.Node.FloatingElements.Count != 0 ? parent.Node.FloatingElements[0].View :
+            throw new InvalidOperationException("View nodes must contain at least one view.");
+
+        view.Context ??= Create(widget);
+        return view.Context;
     }
 
     private BindingContext? GetAncestor(uint depth)

@@ -23,7 +23,8 @@ public readonly ref struct Attribute(
     AttributeValueType valueType,
     ReadOnlySpan<char> value,
     uint parentDepth,
-    ReadOnlySpan<char> parentType
+    ReadOnlySpan<char> parentType,
+    bool isView
 )
 {
     /// <summary>
@@ -67,6 +68,11 @@ public readonly ref struct Attribute(
     /// The type of the value expression, defining how the <see cref="Value"/> should be interpreted.
     /// </summary>
     public AttributeValueType ValueType { get; } = valueType;
+
+    /// <summary>
+    /// Whether it refers to a view or a context object
+    /// </summary>
+    public bool IsView { get; } = isView;
 }
 
 /// <summary>

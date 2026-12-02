@@ -5,6 +5,7 @@ using StardewUI.Framework.Content;
 using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Grammar;
+using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Sources;
 
@@ -17,64 +18,64 @@ public interface IValueSourceFactory
     /// Creates a value source that supplies values of a given type according to the specified argument binding.
     /// </summary>
     /// <param name="type">The type of value to obtain; can be determined using
-    /// <see cref="GetValueType(IArgument, BindingContext?)"/>.</param>
+    /// <see cref="GetValueType(IArgument, BindingContext?, ViewParent?)"/>.</param>
     /// <param name="argument">The parsed markup argument containing the binding info.</param>
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="ArgumentExpressionType.ContextBinding"/>).</param>
-    IValueSource GetValueSource(Type type, IArgument argument, BindingContext? context);
+    IValueSource GetValueSource(Type type, IArgument argument, BindingContext? context, ViewParent? viewParent);
 
     /// <summary>
     /// Creates a value source that supplies values of a given type according to the specified binding attribute.
     /// </summary>
     /// <param name="type">The type of value to obtain; can be determined using
-    /// <see cref="GetValueType(IAttribute, IPropertyDescriptor?, BindingContext?)"/>.</param>
+    /// <see cref="GetValueType(IAttribute, IPropertyDescriptor?, BindingContext?, ViewParent?)"/>.</param>
     /// <param name="attribute">The parsed markup attribute containing the binding info.</param>
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="ArgumentExpressionType.ContextBinding"/>).</param>
     /// <param name="scope">Scope for resolving externalized attributes, such as translation keys.</param>
-    IValueSource GetValueSource(Type type, IAttribute attribute, BindingContext? context, IResolutionScope scope);
+    IValueSource GetValueSource(Type type, IAttribute attribute, BindingContext? context, IResolutionScope scope, ViewParent? viewParent);
 
     /// <summary>
     /// Creates a value source that supplies values according to the specified argument binding.
     /// </summary>
     /// <typeparam name="T">Type of value to obtain; same as the result of
-    /// <see cref="GetValueType(IArgument, BindingContext?)"/>.</typeparam>
+    /// <see cref="GetValueType(IArgument, BindingContext?, ViewParent?)"/>.</typeparam>
     /// <param name="argument">The parsed markup argument containing the binding info.</param>
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="AttributeValueType.InputBinding"/>, <see cref="AttributeValueType.OneTimeBinding"/>,
     /// <see cref="AttributeValueType.OutputBinding"/> or <see cref="AttributeValueType.TwoWayBinding"/>).</param>
-    IValueSource<T> GetValueSource<T>(IArgument argument, BindingContext? context);
+    IValueSource<T> GetValueSource<T>(IArgument argument, BindingContext? context, ViewParent? viewParent);
 
     /// <summary>
     /// Creates a value source that supplies values according to the specified binding attribute.
     /// </summary>
     /// <typeparam name="T">Type of value to obtain; same as the result of
-    /// <see cref="GetValueType(IAttribute, IPropertyDescriptor?, BindingContext?)"/>.</typeparam>
+    /// <see cref="GetValueType(IAttribute, IPropertyDescriptor?, BindingContext?, ViewParent?)"/>.</typeparam>
     /// <param name="attribute">The parsed markup attribute containing the binding info.</param>
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="AttributeValueType.InputBinding"/>, <see cref="AttributeValueType.OneTimeBinding"/>,
     /// <see cref="AttributeValueType.OutputBinding"/> or <see cref="AttributeValueType.TwoWayBinding"/>).</param>
     /// <param name="scope">Scope for resolving externalized attributes, such as translation keys.</param>
-    IValueSource<T> GetValueSource<T>(IAttribute attribute, BindingContext? context, IResolutionScope scope);
+    IValueSource<T> GetValueSource<T>(IAttribute attribute, BindingContext? context, IResolutionScope scope, ViewParent? viewParent);
 
     /// <summary>
     /// Determines the type of value that will be supplied by a given argument binding, and with the specified context.
     /// </summary>
     /// <remarks>
     /// This provides the type argument that must be supplied to
-    /// <see cref="GetValueSource(Type, IArgument, BindingContext?)"/>.
+    /// <see cref="GetValueSource(Type, IArgument, BindingContext?, ViewParent?)"/>.
     /// </remarks>
     /// <param name="argument">The parsed markup argument containing the binding info.</param>
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="ArgumentExpressionType.ContextBinding"/>).</param>
-    Type? GetValueType(IArgument argument, BindingContext? context);
+    Type? GetValueType(IArgument argument, BindingContext? context, ViewParent? viewParent);
 
     /// <summary>
     /// Determines the type of value that will be supplied by a given attribute binding, and with the specified context.
     /// </summary>
     /// <remarks>
     /// This provides the type argument that must be supplied to
-    /// <see cref="GetValueSource{T}(IAttribute, BindingContext?, IResolutionScope)"/>.
+    /// <see cref="GetValueSource{T}(IAttribute, BindingContext?, IResolutionScope, ViewParent?)"/>.
     /// </remarks>
     /// <param name="attribute">The parsed markup attribute containing the binding info.</param>
     /// <param name="property">Binding metadata for the destination property; used when the source does not encode any
@@ -82,7 +83,7 @@ public interface IValueSourceFactory
     /// <param name="context">The binding context to use for any contextual bindings (those with
     /// <see cref="AttributeValueType.InputBinding"/>, <see cref="AttributeValueType.OneTimeBinding"/>,
     /// <see cref="AttributeValueType.OutputBinding"/> or <see cref="AttributeValueType.TwoWayBinding"/>).</param>
-    Type? GetValueType(IAttribute attribute, IPropertyDescriptor? property, BindingContext? context);
+    Type? GetValueType(IAttribute attribute, IPropertyDescriptor? property, BindingContext? context, ViewParent? viewParent);
 }
 
 /// <summary>
@@ -94,18 +95,18 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
     private static readonly MethodInfo getArgumentValueSourceMethod = typeof(ValueSourceFactory).GetMethod(
         nameof(GetValueSource),
         1,
-        [typeof(IArgument), typeof(BindingContext)]
+        [typeof(IArgument), typeof(BindingContext), typeof(ViewParent)]
     )!;
     private static readonly MethodInfo getAttributeValueSourceMethod = typeof(ValueSourceFactory).GetMethod(
         nameof(GetValueSource),
         1,
-        [typeof(IAttribute), typeof(BindingContext), typeof(IResolutionScope)]
+        [typeof(IAttribute), typeof(BindingContext), typeof(IResolutionScope), typeof(ViewParent)]
     )!;
 
-    private readonly ConcurrentDictionary<Type, Func<IArgument, BindingContext?, IValueSource>> argumentCache = [];
+    private readonly ConcurrentDictionary<Type, Func<IArgument, BindingContext?, ViewParent?, IValueSource>> argumentCache = [];
     private readonly ConcurrentDictionary<
         Type,
-        Func<IAttribute, BindingContext?, IResolutionScope, IValueSource>
+        Func<IAttribute, BindingContext?, IResolutionScope, ViewParent?, IValueSource>
     > attributeCache = [];
 
     /// <summary>
@@ -122,22 +123,22 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
     }
 
     /// <inheritdoc />
-    public IValueSource GetValueSource(Type type, IArgument argument, BindingContext? context)
+    public IValueSource GetValueSource(Type type, IArgument argument, BindingContext? context, ViewParent? viewParent)
     {
         using var _ = Trace.Begin(this, nameof(GetValueSource) + "#Arg");
         var valueSourceDelegate = GetArgumentValueSourceDelegate(type);
-        return valueSourceDelegate(argument, context);
+        return valueSourceDelegate(argument, context, viewParent);
     }
 
     /// <inheritdoc />
-    public IValueSource<T> GetValueSource<T>(IArgument argument, BindingContext? context)
+    public IValueSource<T> GetValueSource<T>(IArgument argument, BindingContext? context, ViewParent? viewParent)
     {
         using var _ = Trace.Begin(this, nameof(GetValueSource) + "<T>#Arg");
         return argument.Type switch
         {
             ArgumentExpressionType.Literal => (IValueSource<T>)new ConstantValueSource<string>(argument.Expression),
             ArgumentExpressionType.ContextBinding => context
-                ?.Redirect(argument.ContextRedirect)
+                ?.Redirect(argument.ContextRedirect, viewParent)
                 ?.CreatePropertyOrPathValueSource<T>(argument.Expression, false) ?? NullValueSource<T>.Instance,
             _ => throw new ArgumentException(
                 $"Invalid or unsupported argument type {argument.Type}.",
@@ -151,19 +152,21 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
         Type type,
         IAttribute attribute,
         BindingContext? context,
-        IResolutionScope resolutionScope
+        IResolutionScope resolutionScope,
+        ViewParent? viewParent
     )
     {
         using var _ = Trace.Begin(this, nameof(GetValueSource) + "#Prop");
         var valueSourceDelegate = GetAttributeValueSourceDelegate(type);
-        return valueSourceDelegate(attribute, context, resolutionScope);
+        return valueSourceDelegate(attribute, context, resolutionScope, viewParent);
     }
 
     /// <inheritdoc />
     public IValueSource<T> GetValueSource<T>(
         IAttribute attribute,
         BindingContext? context,
-        IResolutionScope resolutionScope
+        IResolutionScope resolutionScope,
+        ViewParent? viewParent
     )
     {
         using var _ = Trace.Begin(this, nameof(GetValueSource) + "<T>#Prop");
@@ -178,7 +181,7 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
             AttributeValueType.AssetInputBinding or AttributeValueType.AssetOneTimeBinding => new AssetValueSource<T>(
                 assetCache,
                 new ContextPropertyValueSource<string>(
-                    context?.Redirect(attribute.ContextRedirect),
+                    context?.Redirect(attribute.ContextRedirect, viewParent),
                     attribute.Value,
                     attribute.ValueType != AttributeValueType.AssetOneTimeBinding
                 )
@@ -190,7 +193,7 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
             or AttributeValueType.OneTimeBinding
             or AttributeValueType.OutputBinding
             or AttributeValueType.TwoWayBinding => context
-                ?.Redirect(attribute.ContextRedirect)
+                ?.Redirect(attribute.ContextRedirect, viewParent)
                 ?.CreatePropertyOrPathValueSource<T>(
                     attribute.Value,
                     attribute.ValueType != AttributeValueType.OneTimeBinding
@@ -201,14 +204,14 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
     }
 
     /// <inheritdoc />
-    public Type? GetValueType(IArgument argument, BindingContext? context)
+    public Type? GetValueType(IArgument argument, BindingContext? context, ViewParent? viewParent)
     {
         using var _ = Trace.Begin(this, nameof(GetValueType) + "#Arg");
         return argument.Type switch
         {
             ArgumentExpressionType.Literal => typeof(string),
             ArgumentExpressionType.ContextBinding => context
-                ?.Redirect(argument.ContextRedirect)
+                ?.Redirect(argument.ContextRedirect, viewParent)
                 ?.GetPropertyOrPathType(argument.Expression),
             _ => throw new ArgumentException(
                 $"Invalid or unsupported argument type {argument.Type}.",
@@ -218,7 +221,7 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
     }
 
     /// <inheritdoc />
-    public Type? GetValueType(IAttribute attribute, IPropertyDescriptor? property, BindingContext? context)
+    public Type? GetValueType(IAttribute attribute, IPropertyDescriptor? property, BindingContext? context, ViewParent? viewParent)
     {
         using var _ = Trace.Begin(this, nameof(GetValueType) + "#Prop");
         return attribute.ValueType switch
@@ -231,32 +234,32 @@ public class ValueSourceFactory(IAssetCache assetCache) : IValueSourceFactory
             or AttributeValueType.TwoWayBinding
             or AttributeValueType.AssetInputBinding
             or AttributeValueType.AssetOneTimeBinding => context
-                ?.Redirect(attribute.ContextRedirect)
+                ?.Redirect(attribute.ContextRedirect, viewParent)
                 ?.GetPropertyOrPathType(attribute.Value),
             _ => throw new ArgumentException($"Invalid attribute type {attribute.ValueType}.", nameof(attribute)),
         };
     }
 
-    private Func<IArgument, BindingContext?, IValueSource> GetArgumentValueSourceDelegate(Type type)
+    private Func<IArgument, BindingContext?, ViewParent?, IValueSource> GetArgumentValueSourceDelegate(Type type)
     {
         return argumentCache.GetOrAdd(
             type,
             _ =>
             {
                 var typedMethod = getArgumentValueSourceMethod.MakeGenericMethod(type);
-                return typedMethod.CreateDelegate<Func<IArgument, BindingContext?, IValueSource>>(this);
+                return typedMethod.CreateDelegate<Func<IArgument, BindingContext?, ViewParent?, IValueSource>>(this);
             }
         );
     }
 
-    private Func<IAttribute, BindingContext?, IResolutionScope, IValueSource> GetAttributeValueSourceDelegate(Type type)
+    private Func<IAttribute, BindingContext?, IResolutionScope, ViewParent?, IValueSource> GetAttributeValueSourceDelegate(Type type)
     {
         return attributeCache.GetOrAdd(
             type,
             _ =>
             {
                 var typedMethod = getAttributeValueSourceMethod.MakeGenericMethod(type);
-                return typedMethod.CreateDelegate<Func<IAttribute, BindingContext?, IResolutionScope, IValueSource>>(
+                return typedMethod.CreateDelegate<Func<IAttribute, BindingContext?, IResolutionScope, ViewParent?, IValueSource>>(
                     this
                 );
             }

@@ -128,6 +128,11 @@ public enum TokenType
     /// End of a comment block (<c>--&gt;</c>).
     /// </summary>
     CommentEnd,
+
+    /// <summary>
+    /// A dollar sign (<c>$</c>) used in a binding expression, indicating traversal up to a view.
+    /// </summary>
+    ViewAncestor,
 }
 
 /// <summary>
@@ -246,7 +251,7 @@ public ref struct Lexer(ReadOnlySpan<char> text)
                 mode = Mode.Default;
                 nameSeparatorEnabled = false;
                 break;
-            case TokenType.ContextAncestor when mode == Mode.Binding || mode == Mode.ArgumentList:
+            case (TokenType.ContextAncestor or TokenType.ViewAncestor) when mode == Mode.Binding || mode == Mode.ArgumentList:
                 nameSeparatorEnabled = true;
                 break;
             case TokenType.Pipe:
@@ -350,6 +355,7 @@ public ref struct Lexer(ReadOnlySpan<char> text)
                 ['}', ..] => new(TokenType.BindingEnd, 1),
                 ['^', ..] => new(TokenType.ContextParent, 1),
                 ['~', ..] => new(TokenType.ContextAncestor, 1),
+                ['$', ..] => new(TokenType.ViewAncestor, 1),
                 ['.', ..] => new(TokenType.NameSeparator, 1),
                 ['<', '>' or ':', ..] => new(TokenType.BindingModifier, 2),
                 ['@', '<' or ':', ..] => new(TokenType.BindingModifier, 2),

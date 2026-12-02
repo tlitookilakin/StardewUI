@@ -15,7 +15,8 @@ public readonly ref struct Argument(
     ArgumentExpressionType expressionType,
     ReadOnlySpan<char> expression,
     uint parentDepth,
-    ReadOnlySpan<char> parentType
+    ReadOnlySpan<char> parentType,
+    bool isView
 )
 {
     /// <summary>
@@ -40,6 +41,11 @@ public readonly ref struct Argument(
     /// only valid if the <see cref="ExpressionType"/> is <see cref="ArgumentExpressionType.ContextBinding"/>.
     /// </summary>
     public ReadOnlySpan<char> ParentType { get; } = parentType;
+
+    /// <summary>
+    /// Whether this refers to a ciew or a context object
+    /// </summary>
+    public bool IsView { get; } = isView;
 }
 
 /// <summary>

@@ -97,15 +97,22 @@ public abstract record ContextRedirect
     /// <see cref="System.Type"/>.</param>
     /// <returns>A new <see cref="ContextRedirect"/> that performs the requested redirect, or <c>null</c> if the
     /// arguments would cause no redirection to occur.</returns>
-    public static ContextRedirect? FromParts(uint parentDepth, ReadOnlySpan<char> parentType)
+    public static ContextRedirect? FromParts(uint parentDepth, ReadOnlySpan<char> parentType, bool isView)
     {
-        if (!parentType.IsEmpty)
+        if (isView)
         {
-            return new Type(parentType.ToString());
+            return new View(parentType.ToString());
         }
-        if (parentDepth > 0)
+        else
         {
-            return new Distance(parentDepth);
+            if (!parentType.IsEmpty)
+            {
+                return new Type(parentType.ToString());
+            }
+            if (parentDepth > 0)
+            {
+                return new Distance(parentDepth);
+            }
         }
         return null;
     }
@@ -141,6 +148,21 @@ public abstract record ContextRedirect
         {
             sb.Append('~');
             sb.Append(TypeName);
+            sb.Append('.');
+        }
+    }
+
+    /// <summary>
+    /// Redirects to the nearest ancestor view matching a specified type.
+    /// </summary>
+    /// <param name="Tag">The <see cref="IElement.Tag"/> of the target view ancestor.</param>
+    public sealed record View(string Tag) : ContextRedirect
+    {
+        /// <inheritdoc/>
+        internal override void Print(StringBuilder sb)
+        {
+            sb.Append('$');
+            sb.Append(Tag);
             sb.Append('.');
         }
     }
@@ -183,7 +205,7 @@ public record SAttribute(
             attribute.Type,
             attribute.ValueType,
             attribute.IsNegated,
-            ContextRedirect.FromParts(attribute.ParentDepth, attribute.ParentType)
+            ContextRedirect.FromParts(attribute.ParentDepth, attribute.ParentType, attribute.IsView)
         ) { }
 
     /// <summary>

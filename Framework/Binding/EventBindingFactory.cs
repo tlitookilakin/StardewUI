@@ -5,6 +5,7 @@ using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Grammar;
 using StardewUI.Framework.Sources;
+using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -57,12 +58,13 @@ public class EventBindingFactory(IValueSourceFactory valueSourceFactory, IValueC
         IView view,
         IViewDescriptor viewDescriptor,
         IEvent @event,
-        BindingContext? context
+        BindingContext? context,
+        ViewParent? viewParent
     )
     {
         using var _ = Trace.Begin(this, nameof(TryCreateBinding));
         var eventDescriptor = viewDescriptor.GetEvent(@event.Name.AsSpan().ToUpperCamelCase());
-        var handlerContext = context?.Redirect(@event.ContextRedirect);
+        var handlerContext = context?.Redirect(@event.ContextRedirect, viewParent);
         if (handlerContext is null)
         {
             // Events can never be bound without a handler context since there would be nothing to invoke it on.

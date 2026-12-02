@@ -4,6 +4,7 @@ using StardewUI.Framework.Content;
 using StardewUI.Framework.Converters;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Sources;
+using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -38,7 +39,8 @@ public class BinaryCondition(
     IResolutionScope leftScope,
     IAttribute leftAttribute,
     IResolutionScope rightScope,
-    IAttribute rightAttribute
+    IAttribute rightAttribute,
+    ViewParent? parent
 ) : ICondition
 {
     BindingContext? ICondition.Context
@@ -148,9 +150,9 @@ public class BinaryCondition(
         if (wasLeftContextChanged)
         {
             anyContextChanged = true;
-            var leftValueType = valueSourceFactory.GetValueType(leftAttribute, null, leftContext);
+            var leftValueType = valueSourceFactory.GetValueType(leftAttribute, null, leftContext, parent);
             leftValueSource = leftValueType is not null
-                ? valueSourceFactory.GetValueSource(leftValueType, leftAttribute, leftContext, leftScope)
+                ? valueSourceFactory.GetValueSource(leftValueType, leftAttribute, leftContext, leftScope, parent)
                 : null;
             wasLeftContextChanged = false;
         }
@@ -161,9 +163,9 @@ public class BinaryCondition(
         if (wasRightContextChanged)
         {
             anyContextChanged = true;
-            var rightValueType = valueSourceFactory.GetValueType(rightAttribute, null, rightContext);
+            var rightValueType = valueSourceFactory.GetValueType(rightAttribute, null, rightContext, parent);
             rightValueSource = rightValueType is not null
-                ? valueSourceFactory.GetValueSource(rightValueType, rightAttribute, rightContext, rightScope)
+                ? valueSourceFactory.GetValueSource(rightValueType, rightAttribute, rightContext, rightScope, parent)
                 : null;
             wasRightContextChanged = false;
         }
