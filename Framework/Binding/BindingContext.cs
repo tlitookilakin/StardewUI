@@ -68,9 +68,9 @@ public record BindingContext(IObjectDescriptor Descriptor, object Data, BindingC
         }
 
         var widget =
-            parent.Node.Views.Count != 0 ? parent.Node.Views[0] :
-            parent.Node.FloatingElements.Count != 0 ? parent.Node.FloatingElements[0].View :
-            throw new InvalidOperationException("View nodes must contain at least one view.");
+            parent.Node.Views.Count != 0 ? parent.Node.Views[0]
+            : parent.Node.FloatingElements.Count != 0 ? parent.Node.FloatingElements[0].View
+            : throw new InvalidOperationException("View nodes must contain at least one view.");
 
         view.Context ??= Create(widget);
         return view.Context;

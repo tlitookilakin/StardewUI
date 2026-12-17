@@ -59,14 +59,14 @@ public class ViewNodeFactory(
         /// <summary>
         /// Binding context for the view
         /// </summary>
-        public BindingContext? Context 
+        public BindingContext? Context
         {
             get => field;
             set => field ??= value;
         }
     }
 
-    record SwitchContext(IViewNode Node, IAttribute Attribute, IResolutionScope ResolutionScope);
+    record SwitchContext(IViewNode Node, IAttribute Attribute, ResolutionContext Resolution);
 
     private IViewNode.Child CreateNodeChild(
         SNode node,
@@ -100,12 +100,15 @@ public class ViewNodeFactory(
         var structuralAttributes = StructuralAttributes.Get(node.Attributes);
         if (structuralAttributes.Repeat is IAttribute repeatAttr)
         {
-            return new(new RepeaterNode(valueSourceFactory, CreateNonRepeatingNodeChild, resolutionScope, repeatAttr));
+            return new(new RepeaterNode(valueSourceFactory, CreateNonRepeatingNodeChild, CreateContext(), repeatAttr));
         }
         else
         {
             return CreateNonRepeatingNodeChild();
         }
+
+        ResolutionContext CreateContext()
+            => new(null, resolutionScope, parent);
 
         IViewNode CreateDefaultViewNode()
         {
@@ -115,7 +118,7 @@ public class ViewNodeFactory(
                 behaviorFactory,
                 valueSourceFactory,
                 valueConverterFactory,
-                resolutionScope
+                CreateContext()
             );
             return new ViewNode(
                 valueSourceFactory,
@@ -123,7 +126,7 @@ public class ViewNodeFactory(
                 viewFactory,
                 viewBinder,
                 node.Element,
-                resolutionScope,
+                CreateContext(),
                 behaviors,
                 contextAttribute: structuralAttributes.Context,
                 floatAttribute: structuralAttributes.Float
@@ -143,7 +146,7 @@ public class ViewNodeFactory(
                 valueSourceFactory,
                 valueConverterFactory,
                 assetCache,
-                resolutionScope,
+                CreateContext(),
                 doc =>
                 {
                     if (doc.Root is null)
@@ -181,11 +184,10 @@ public class ViewNodeFactory(
                 var condition = new BinaryCondition(
                     valueSourceFactory,
                     valueConverterFactory,
-                    switchContext.ResolutionScope,
+                    switchContext.Resolution,
                     switchContext.Attribute,
-                    resolutionScope,
-                    caseAttr,
-                    parent
+                    CreateContext(),
+                    caseAttr
                 )
                 {
                     LeftContextSelector = () => switchContext.Node.Context,
@@ -197,13 +199,13 @@ public class ViewNodeFactory(
                 var condition = new UnaryCondition(
                     valueSourceFactory,
                     valueConverterFactory,
-                    resolutionScope,
+                    CreateContext(),
                     structuralAttributes.If
                 ).NegateIf(structuralAttributes.If.IsNegated);
                 result = new ConditionalNode(result, condition);
             }
             var nextSwitchContext = structuralAttributes.Switch is IAttribute switchAttr
-                ? new SwitchContext(viewNode, switchAttr, resolutionScope)
+                ? new SwitchContext(viewNode, switchAttr, CreateContext())
                 : switchContext;
             if (viewNode is ViewNode defaultViewNode)
             {
@@ -213,7 +215,15 @@ public class ViewNodeFactory(
                     childNodes = childNodes.SelectMany(transformer.Transform);
                 }
                 defaultViewNode.Children = childNodes
-                    .Select(n => CreateNodeChild(n, nodeTransformers, nextSwitchContext, resolutionScope, new(parent, viewNode, node.Tag)))
+                    .Select(n =>
+                        CreateNodeChild(
+                            n,
+                            nodeTransformers,
+                            nextSwitchContext,
+                            resolutionScope,
+                            new(parent, viewNode, node.Tag)
+                        )
+                    )
                     .ToList();
             }
             return new(result, structuralAttributes.Outlet?.Value);

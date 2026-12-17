@@ -1,7 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using System.Reflection;
-using System.Security.AccessControl;
-using StardewUI.Framework.Content;
 using StardewUI.Framework.Converters;
 using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
@@ -20,15 +18,13 @@ public interface IAttributeBindingFactory
     /// </summary>
     /// <param name="viewDescriptor">Descriptor for the bound view, providing access to its properties.</param>
     /// <param name="attribute">The attribute data.</param>
-    /// <param name="context">The binding context, including the bound data and descriptor for the data type.</param>
-    /// <param name="resolutionScope">Scope for resolving externalized attributes, such as translation keys.</param>
+    /// <param name="args">The binding context used to find the appropriate target.</param>
     /// <returns>The created binding, or <c>null</c> if the arguments do not support creating a binding, such as an
-    /// <paramref name="attribute"/> bound to a <c>null</c> value of <paramref name="context"/>.</returns>
+    /// <paramref name="attribute"/> bound to a <c>null</c> <see cref="BindingContext"/>.</returns>
     IAttributeBinding? TryCreateBinding(
         IViewDescriptor viewDescriptor,
         IAttribute attribute,
-        BindingContext? context,
-        IResolutionScope resolutionScope
+        ResolutionContext args
     );
 }
 
@@ -49,8 +45,7 @@ public class AttributeBindingFactory(
         IViewDescriptor viewDescriptor,
         IAttribute attribute,
         string propertyName,
-        BindingContext? context,
-        IResolutionScope resolutionScope
+        ResolutionContext args
     );
 
     class AttributeBinding<TSource, TDest>(
@@ -178,8 +173,7 @@ public class AttributeBindingFactory(
     public IAttributeBinding? TryCreateBinding(
         IViewDescriptor viewDescriptor,
         IAttribute attribute,
-        BindingContext? context,
-        IResolutionScope resolutionScope
+        ResolutionContext args
     )
     {
         using var _ = Trace.Begin(this, nameof(TryCreateBinding));
@@ -188,7 +182,7 @@ public class AttributeBindingFactory(
         // For literal attributes and asset bindings, the source type will always be the same - either a string, or the
         // target property type, respectively. However, for a context binding, the source type belongs to the context
         // and we can't cache until we know what it is.
-        var sourceType = valueSourceFactory.GetValueType(attribute, property, context);
+        var sourceType = valueSourceFactory.GetValueType(attribute, property, args);
         if (sourceType is null)
         {
             return null;
@@ -198,7 +192,7 @@ public class AttributeBindingFactory(
             propertyKey,
             _ => GetLocalBindingFactory(sourceType, property.ValueType)
         );
-        return bindingFactory(viewDescriptor, attribute, propertyName, context, resolutionScope);
+        return bindingFactory(viewDescriptor, attribute, propertyName, args);
     }
 
     /// <summary>
@@ -233,8 +227,7 @@ public class AttributeBindingFactory(
         IViewDescriptor viewDescriptor,
         IAttribute attribute,
         string propertyName,
-        BindingContext? context,
-        IResolutionScope resolutionScope
+        ResolutionContext args
     )
     {
         if (attribute.ValueType == AttributeValueType.TemplateBinding)
@@ -246,7 +239,7 @@ public class AttributeBindingFactory(
         }
         using var _ = Trace.Begin(this, nameof(CreateTypedBinding));
         var property = (IPropertyDescriptor<TDest>)viewDescriptor.GetProperty(propertyName);
-        var source = valueSourceFactory.GetValueSource<TSource>(attribute, context, resolutionScope);
+        var source = valueSourceFactory.GetValueSource<TSource>(attribute, args);
         var direction = GetBindingDirection(attribute);
         if (direction.IsIn())
         {

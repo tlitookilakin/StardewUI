@@ -2,7 +2,6 @@
 using System.Reflection;
 using System.Text;
 using StardewUI.Framework.Behaviors;
-using StardewUI.Framework.Content;
 using StardewUI.Framework.Converters;
 using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
@@ -23,7 +22,7 @@ namespace StardewUI.Framework.Binding;
 /// <param name="viewBinder">Binding service used to create <see cref="IViewBinding"/> instances that detect changes to
 /// data or assets and propagate them to the bound <see cref="IView"/>.</param>
 /// <param name="element">Element data for this node.</param>
-/// <param name="resolutionScope">Scope for resolving externalized attributes, such as translation keys.</param>
+/// <param name="args">The binding context used to find the appropriate target.</param>
 /// <param name="behaviors">Behavior extensions for this node.</param>
 /// <param name="contextAttribute">Optional attribute specifying how to resolve the context for child nodes based on
 /// this node's assigned <see cref="Context"/>.</param>
@@ -35,7 +34,7 @@ public class ViewNode(
     IViewFactory viewFactory,
     IViewBinder viewBinder,
     SElement element,
-    IResolutionScope resolutionScope,
+    ResolutionContext args,
     ViewBehaviors behaviors,
     IAttribute? contextAttribute = null,
     IAttribute? floatAttribute = null
@@ -57,14 +56,14 @@ public class ViewNode(
     /// <inheritdoc />
     public BindingContext? Context
     {
-        get => context;
+        get => args.Context;
         set
         {
-            if (value == context)
+            if (value == args.Context)
             {
                 return;
             }
-            context = value;
+            args = args.WithContext(value);
             wasContextChanged = true;
         }
     }
@@ -95,7 +94,6 @@ public class ViewNode(
     private IReadOnlyList<IViewNode.Child> children = [];
     private Dictionary<string, IReadOnlyList<IViewNode>> childNodesByOutlet = [];
     private IChildrenBinder? childrenBinder;
-    private BindingContext? context;
     private FloatingElement? floatingElement;
     private IValueSource<FloatingPosition>? floatingPositionSource;
     private IView? view;
@@ -121,7 +119,7 @@ public class ViewNode(
             floatingPositionDisposable.Dispose();
         }
         floatingPositionSource = null;
-        context = null;
+        args = null!;
         GC.SuppressFinalize(this);
     }
 
@@ -193,23 +191,23 @@ public class ViewNode(
             if (contextAttribute is not null)
             {
                 using var _childContextSlice = Trace.Begin(this, "#createChildContextSource");
-                var childContextType = valueSourceFactory.GetValueType(contextAttribute, null, context);
+                var childContextType = valueSourceFactory.GetValueType(contextAttribute, null, args);
                 childContextSource = childContextType is not null
-                    ? valueSourceFactory.GetValueSource(childContextType, contextAttribute, context, resolutionScope)
+                    ? valueSourceFactory.GetValueSource(childContextType, contextAttribute, args)
                     : null;
             }
             else
             {
-                childContextSource = context?.Data is not null ? new ConstantValueSource<object?>(context.Data) : null;
+                childContextSource = Context?.Data is not null ? new ConstantValueSource<object?>(Context.Data) : null;
             }
             if (floatAttribute is not null)
             {
                 using var _createViewSlice = Trace.Begin(this, "#createFloatingElement");
                 // It might be possible to get an IPropertyDescriptor here for the floating position target, but we
                 // shouldn't really need it, since that is only used for asset bindings.
-                var floatValueType = valueSourceFactory.GetValueType(floatAttribute, null, context);
+                var floatValueType = valueSourceFactory.GetValueType(floatAttribute, null, args);
                 var rawPositionSource = floatValueType is not null
-                    ? valueSourceFactory.GetValueSource(floatValueType, floatAttribute, context, resolutionScope)
+                    ? valueSourceFactory.GetValueSource(floatValueType, floatAttribute, args)
                     : null;
                 floatingPositionSource = rawPositionSource is not null
                     ? ConvertedValueSource.Create<FloatingPosition>(rawPositionSource, valueConverterFactory)
@@ -238,7 +236,7 @@ public class ViewNode(
         {
             using var _createViewSlice = Trace.Begin(this, "#createBinding");
             // Don't require explicit update because IViewBinder.Bind always does an initial forced update.
-            binding = viewBinder.Bind(view, element, context, resolutionScope);
+            binding = viewBinder.Bind(view, element, args);
             // N.B. This intentionally makes a second call to viewFactory.CreateView instead of using the `view`.
             // The instance provided to ReferenceViewDefaults should be effectively read-only.
             var tagViewDefaults = viewDefaultsByTag.GetOrAdd(
@@ -257,7 +255,7 @@ public class ViewNode(
         }
         if (wasContextChanged)
         {
-            behaviors.SetContext(context);
+            behaviors.SetContext(Context);
         }
         if (childContextSource is not null)
         {

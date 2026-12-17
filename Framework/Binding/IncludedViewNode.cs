@@ -14,7 +14,7 @@ public class IncludedViewNode(
     IValueSourceFactory valueSourceFactory,
     IValueConverterFactory valueConverterFactory,
     IAssetCache assetCache,
-    IResolutionScope resolutionScope,
+    ResolutionContext args,
     Func<Document, IViewNode> nodeCreator,
     IAttribute assetNameAttribute,
     IAttribute? contextAttribute
@@ -26,12 +26,12 @@ public class IncludedViewNode(
     /// <inheritdoc />
     public BindingContext? Context
     {
-        get => context;
+        get => args.Context;
         set
         {
-            if (value != context)
+            if (value != args.Context)
             {
-                context = value;
+                args = args.WithContext(value);
                 wasContextChanged = true;
             }
         }
@@ -48,7 +48,6 @@ public class IncludedViewNode(
     private IValueSource<string>? assetNameSource;
     private IViewNode.Child? child;
     private IValueSource? childContextSource;
-    private BindingContext? context;
     private bool wasContextChanged;
 
     /// <inheritdoc />
@@ -65,7 +64,7 @@ public class IncludedViewNode(
             assetNameSourceDisposable.Dispose();
         }
         assetNameSource = null;
-        context = null;
+        args = null!;
         GC.SuppressFinalize(this);
     }
 
@@ -127,9 +126,9 @@ public class IncludedViewNode(
         {
             child.Node.Context = contextAttribute is not null
                 ? childContextSource?.Value is not null
-                    ? BindingContext.Create(childContextSource.Value, context)
+                    ? BindingContext.Create(childContextSource.Value, Context)
                     : null
-                : context;
+                : Context;
             wasChanged |= child.Node.Update(elapsed);
         }
         return wasChanged;
@@ -138,7 +137,7 @@ public class IncludedViewNode(
     private IValueSource<string>? TryCreateAssetNameSource()
     {
         using var _ = Trace.Begin(this, nameof(TryCreateAssetNameSource));
-        var assetValueType = valueSourceFactory.GetValueType(assetNameAttribute, null, context);
+        var assetValueType = valueSourceFactory.GetValueType(assetNameAttribute, null, args);
         if (assetValueType is null)
         {
             return null;
@@ -146,8 +145,7 @@ public class IncludedViewNode(
         var rawAssetValueSource = valueSourceFactory.GetValueSource(
             assetValueType,
             assetNameAttribute,
-            context,
-            resolutionScope
+            args
         );
         return ConvertedValueSource.Create<string>(rawAssetValueSource, valueConverterFactory);
     }
@@ -159,9 +157,9 @@ public class IncludedViewNode(
             return null;
         }
         using var _ = Trace.Begin(this, nameof(TryCreateChildContextSource));
-        var childContextType = valueSourceFactory.GetValueType(contextAttribute, null, context);
+        var childContextType = valueSourceFactory.GetValueType(contextAttribute, null, args);
         return childContextType is not null
-            ? valueSourceFactory.GetValueSource(childContextType, contextAttribute, context, resolutionScope)
+            ? valueSourceFactory.GetValueSource(childContextType, contextAttribute, args)
             : null;
     }
 

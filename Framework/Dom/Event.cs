@@ -83,6 +83,6 @@ public record SEvent(
             e.EventName.ToString(),
             e.HandlerName.ToString(),
             arguments,
-            ContextRedirect.FromParts(e.ParentDepth, e.ParentType)
+            ContextRedirect.FromParts(e.ParentDepth, e.ParentType, e.IsView)
         ) { }
 }

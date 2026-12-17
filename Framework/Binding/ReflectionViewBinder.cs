@@ -1,7 +1,7 @@
-﻿using StardewUI.Framework.Content;
-using StardewUI.Framework.Descriptors;
+﻿using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Grammar;
+using StardewUI.Framework.Sources;
 
 namespace StardewUI.Framework.Binding;
 
@@ -18,7 +18,7 @@ public class ReflectionViewBinder(
 ) : IViewBinder
 {
     /// <inheritdoc />
-    public IViewBinding Bind(IView view, IElement element, BindingContext? context, IResolutionScope resolutionScope)
+    public IViewBinding Bind(IView view, IElement element, ResolutionContext args)
     {
         using var _ = Trace.Begin(this, nameof(Bind));
         var viewDescriptor = GetDescriptor(view);
@@ -27,7 +27,7 @@ public class ReflectionViewBinder(
             // Only property attributes are bound to the view; others affect the outer hierarchy.
             .Attributes.Where(attribute => attribute.Type == AttributeType.Property)
             .Select(attribute =>
-                attributeBindingFactory.TryCreateBinding(viewDescriptor, attribute, context, resolutionScope)
+                attributeBindingFactory.TryCreateBinding(viewDescriptor, attribute, args)
             )
             .Where(binding => binding is not null)
             .Cast<IAttributeBinding>()
@@ -45,7 +45,7 @@ public class ReflectionViewBinder(
         initialUpdateTrace?.Dispose();
         using var eventTrace = Trace.Begin("#CreateEventBindings");
         var eventBindings = element
-            .Events.Select(@event => eventBindingFactory.TryCreateBinding(view, viewDescriptor, @event, context))
+            .Events.Select(@event => eventBindingFactory.TryCreateBinding(view, viewDescriptor, @event, args))
             .Where(binding => binding is not null)
             .Cast<IEventBinding>()
             .ToList();

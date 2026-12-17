@@ -251,7 +251,8 @@ public ref struct Lexer(ReadOnlySpan<char> text)
                 mode = Mode.Default;
                 nameSeparatorEnabled = false;
                 break;
-            case (TokenType.ContextAncestor or TokenType.ViewAncestor) when mode == Mode.Binding || mode == Mode.ArgumentList:
+            case (TokenType.ContextAncestor or TokenType.ViewAncestor)
+                when mode == Mode.Binding || mode == Mode.ArgumentList:
                 nameSeparatorEnabled = true;
                 break;
             case TokenType.Pipe:

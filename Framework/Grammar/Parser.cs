@@ -385,7 +385,13 @@ public ref struct DocumentReader(Lexer lexer)
             valueType = GetBindingType(lexer.Current.Text);
             lexer.ReadRequiredToken(TokenType.ContextParent, TokenType.ContextAncestor, TokenType.Literal);
         }
-        ReadContextRedirectTokens(valueType, TokenType.Literal, out var parentDepth, out var parentType, out var isView);
+        ReadContextRedirectTokens(
+            valueType,
+            TokenType.Literal,
+            out var parentDepth,
+            out var parentType,
+            out var isView
+        );
         var attributeValue = lexer.Current.Text;
         // We don't bother trying to enforce that the end token matches the start token because the Lexer will
         // have already failed to parse the literal if it doesn't match.

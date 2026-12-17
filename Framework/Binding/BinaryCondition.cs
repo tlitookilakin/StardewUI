@@ -1,10 +1,8 @@
 ﻿using System.Collections.Concurrent;
 using System.Reflection;
-using StardewUI.Framework.Content;
 using StardewUI.Framework.Converters;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Sources;
-using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -27,20 +25,19 @@ namespace StardewUI.Framework.Binding;
 /// <param name="valueConverterFactory">The factory responsible for creating
 /// <see cref="IValueConverter{TSource, TDestination}"/> instances, used to convert bound values to the types required
 /// by the target view.</param>
-/// <param name="leftScope">Scope for resolving any externalized <paramref name="leftAttribute"/> values, such as
+/// <param name="leftArgs">Scope for resolving any externalized <paramref name="leftAttribute"/> values, such as
 /// translation keys.</param>
 /// <param name="leftAttribute">The attribute containing the expression for the LHS operand.</param>
-/// <param name="rightScope">Scope for resolving any externalized <paramref name="rightAttribute"/> values, such as
+/// <param name="rightArgs">Scope for resolving any externalized <paramref name="rightAttribute"/> values, such as
 /// translation keys.</param>
 /// <param name="rightAttribute">The attribute containing the expression for the RHS operand.</param>
 public class BinaryCondition(
     IValueSourceFactory valueSourceFactory,
     IValueConverterFactory valueConverterFactory,
-    IResolutionScope leftScope,
+    ResolutionContext leftArgs,
     IAttribute leftAttribute,
-    IResolutionScope rightScope,
-    IAttribute rightAttribute,
-    ViewParent? parent
+    ResolutionContext rightArgs,
+    IAttribute rightAttribute
 ) : ICondition
 {
     BindingContext? ICondition.Context
@@ -54,12 +51,12 @@ public class BinaryCondition(
     /// </summary>
     public BindingContext? LeftContext
     {
-        get => leftContext;
+        get => leftArgs.Context;
         set
         {
-            if (value != leftContext)
+            if (value != leftArgs.Context)
             {
-                leftContext = value;
+                leftArgs = leftArgs.WithContext(value);
                 wasLeftContextChanged = true;
             }
         }
@@ -80,12 +77,12 @@ public class BinaryCondition(
     /// </summary>
     public BindingContext? RightContext
     {
-        get => rightContext;
+        get => rightArgs.Context;
         set
         {
-            if (value != rightContext)
+            if (value != rightArgs.Context)
             {
-                rightContext = value;
+                rightArgs = rightArgs.WithContext(value);
                 wasRightContextChanged = true;
             }
         }
@@ -106,9 +103,7 @@ public class BinaryCondition(
 
     private IComparison? comparison;
     private bool isPassing;
-    private BindingContext? leftContext;
     private IValueSource? leftValueSource;
-    private BindingContext? rightContext;
     private IValueSource? rightValueSource;
     private bool wasLeftContextChanged;
     private bool wasRightContextChanged;
@@ -130,8 +125,8 @@ public class BinaryCondition(
             rightDisposable.Dispose();
         }
         rightValueSource = null;
-        leftContext = null;
-        rightContext = null;
+        leftArgs = null!;
+        rightArgs = null!;
         wasLeftContextChanged = false;
         wasRightContextChanged = false;
         isPassing = false;
@@ -150,9 +145,9 @@ public class BinaryCondition(
         if (wasLeftContextChanged)
         {
             anyContextChanged = true;
-            var leftValueType = valueSourceFactory.GetValueType(leftAttribute, null, leftContext, parent);
+            var leftValueType = valueSourceFactory.GetValueType(leftAttribute, null, leftArgs);
             leftValueSource = leftValueType is not null
-                ? valueSourceFactory.GetValueSource(leftValueType, leftAttribute, leftContext, leftScope, parent)
+                ? valueSourceFactory.GetValueSource(leftValueType, leftAttribute, leftArgs)
                 : null;
             wasLeftContextChanged = false;
         }
@@ -163,9 +158,9 @@ public class BinaryCondition(
         if (wasRightContextChanged)
         {
             anyContextChanged = true;
-            var rightValueType = valueSourceFactory.GetValueType(rightAttribute, null, rightContext, parent);
+            var rightValueType = valueSourceFactory.GetValueType(rightAttribute, null, rightArgs);
             rightValueSource = rightValueType is not null
-                ? valueSourceFactory.GetValueSource(rightValueType, rightAttribute, rightContext, rightScope, parent)
+                ? valueSourceFactory.GetValueSource(rightValueType, rightAttribute, rightArgs)
                 : null;
             wasRightContextChanged = false;
         }

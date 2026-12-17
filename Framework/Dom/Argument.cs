@@ -68,6 +68,6 @@ public record SArgument(ArgumentExpressionType Type, string Expression, ContextR
         : this(
             argument.ExpressionType,
             argument.Expression.ToString(),
-            ContextRedirect.FromParts(argument.ParentDepth, argument.ParentType)
+            ContextRedirect.FromParts(argument.ParentDepth, argument.ParentType, argument.IsView)
         ) { }
 }

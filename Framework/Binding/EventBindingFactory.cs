@@ -5,7 +5,6 @@ using StardewUI.Framework.Descriptors;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Grammar;
 using StardewUI.Framework.Sources;
-using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -20,10 +19,10 @@ public interface IEventBindingFactory
     /// <param name="view">The view to bind to; the target that will raise the bound event.</param>
     /// <param name="viewDescriptor">Descriptor for the bound view, providing access to its events.</param>
     /// <param name="event">The event data.</param>
-    /// <param name="context">The binding context, including the type descriptor and handler methods.</param>
+    /// <param name="args">The binding context used to find the appropriate target.</param>
     /// <returns>The created binding, or <c>null</c> if the arguments do not support creating a binding, such as an
-    /// <paramref name="event"/> bound to a <c>null</c> value of <paramref name="context"/>.</returns>
-    IEventBinding? TryCreateBinding(IView view, IViewDescriptor viewDescriptor, IEvent @event, BindingContext? context);
+    /// <paramref name="event"/> bound to a <c>null</c> <see cref="BindingContext"/>.</returns>
+    IEventBinding? TryCreateBinding(IView view, IViewDescriptor viewDescriptor, IEvent @event, ResolutionContext args);
 }
 
 /// <summary>
@@ -49,7 +48,11 @@ public class EventBindingFactory(IValueSourceFactory valueSourceFactory, IValueC
     // which implements the value equality required to use correctly as a cache key.
     record CacheKey(IEventDescriptor Event, IMethodDescriptor Handler, IEvent EventAttribute, Type BoundContextType);
 
-    delegate IEventBinding? LocalBindingFactory(IView view, BindingContext viewContext, BindingContext handlerContext);
+    delegate IEventBinding? LocalBindingFactory(
+        IView view,
+        ResolutionContext viewContext,
+        BindingContext handlerContext
+    );
 
     private static readonly ConcurrentDictionary<CacheKey, LocalBindingFactory> cache = [];
 
@@ -58,13 +61,12 @@ public class EventBindingFactory(IValueSourceFactory valueSourceFactory, IValueC
         IView view,
         IViewDescriptor viewDescriptor,
         IEvent @event,
-        BindingContext? context,
-        ViewParent? viewParent
+        ResolutionContext args
     )
     {
         using var _ = Trace.Begin(this, nameof(TryCreateBinding));
         var eventDescriptor = viewDescriptor.GetEvent(@event.Name.AsSpan().ToUpperCamelCase());
-        var handlerContext = context?.Redirect(@event.ContextRedirect, viewParent);
+        var handlerContext = args.Context?.Redirect(@event.ContextRedirect, args.ViewParent);
         if (handlerContext is null)
         {
             // Events can never be bound without a handler context since there would be nothing to invoke it on.
@@ -79,14 +81,14 @@ public class EventBindingFactory(IValueSourceFactory valueSourceFactory, IValueC
         );
         var handlerMethod = handlerContextDescriptor.GetMethod(@event.HandlerName);
 
-        var cacheKey = new CacheKey(eventDescriptor, handlerMethod, @event, context!.GetType());
+        var cacheKey = new CacheKey(eventDescriptor, handlerMethod, @event, args.Context!.GetType());
         var localFactory = cache.GetOrAdd(
             cacheKey,
             _ =>
                 (view, viewContext, handlerContext) =>
                     TryCreateHandlerBinding(view, eventDescriptor, handlerMethod, @event, viewContext, handlerContext)
         );
-        return localFactory(view, context, handlerContext);
+        return localFactory(view, args, handlerContext);
     }
 
     /// <summary>
@@ -121,7 +123,7 @@ public class EventBindingFactory(IValueSourceFactory valueSourceFactory, IValueC
         IEventDescriptor eventDescriptor,
         IMethodDescriptor handlerMethod,
         IEvent @event,
-        BindingContext viewContext,
+        ResolutionContext viewContext,
         BindingContext handlerContext
     )
     {

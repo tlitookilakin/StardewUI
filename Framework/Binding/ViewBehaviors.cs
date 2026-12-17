@@ -1,8 +1,8 @@
 ﻿using StardewUI.Framework.Behaviors;
-using StardewUI.Framework.Content;
 using StardewUI.Framework.Converters;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Sources;
+using static StardewUI.Framework.Binding.ViewNodeFactory;
 
 namespace StardewUI.Framework.Binding;
 
@@ -16,13 +16,13 @@ namespace StardewUI.Framework.Binding;
 /// <param name="valueConverterFactory">The factory responsible for creating
 /// <see cref="IValueConverter{TSource, TDestination}"/> instances, used to convert bound values to the data types
 /// required by individual behaviors.</param>
-/// <param name="resolutionScope">Scope for resolving externalized attributes, such as translation keys.</param>
+/// <param name="args">The binding context used to find the appropriate target.</param>
 public class ViewBehaviors(
     IEnumerable<IAttribute> behaviorAttributes,
     IBehaviorFactory behaviorFactory,
     IValueSourceFactory valueSourceFactory,
     IValueConverterFactory valueConverterFactory,
-    IResolutionScope resolutionScope
+    ResolutionContext args
 ) : IDisposable
 {
     private class Binding(IAttribute attribute) : IDisposable
@@ -47,7 +47,6 @@ public class ViewBehaviors(
 
     private readonly List<Binding> bindings = behaviorAttributes.Select(attr => new Binding(attr)).ToList();
 
-    private BindingContext? context;
     private bool hasTarget;
 
     /// <inheritdoc />
@@ -57,7 +56,7 @@ public class ViewBehaviors(
         {
             binding.Dispose();
         }
-        context = null;
+        args = null!;
         hasTarget = false;
         GC.SuppressFinalize(this);
     }
@@ -69,7 +68,7 @@ public class ViewBehaviors(
     public void SetContext(BindingContext? context)
     {
         using var _ = Trace.Begin(this, nameof(SetContext));
-        this.context = context;
+        args = args.WithContext(context);
         foreach (var binding in bindings)
         {
             if (binding.Behavior is not null)
@@ -187,9 +186,9 @@ public class ViewBehaviors(
             return;
         }
         using var _ = Trace.Begin(this, nameof(UpdateDataSource));
-        var valueType = valueSourceFactory.GetValueType(binding.Attribute, null, context);
+        var valueType = valueSourceFactory.GetValueType(binding.Attribute, null, args);
         var valueSource = valueType is not null
-            ? valueSourceFactory.GetValueSource(valueType, binding.Attribute, context, resolutionScope)
+            ? valueSourceFactory.GetValueSource(valueType, binding.Attribute, args)
             : null;
         binding.DataSource = valueSource is not null
             ? ConvertedValueSource.Create(valueSource, binding.Behavior.DataType, valueConverterFactory)

@@ -1,5 +1,4 @@
-﻿using StardewUI.Framework.Content;
-using StardewUI.Framework.Converters;
+﻿using StardewUI.Framework.Converters;
 using StardewUI.Framework.Dom;
 using StardewUI.Framework.Sources;
 
@@ -16,12 +15,12 @@ namespace StardewUI.Framework.Binding;
 /// <param name="valueConverterFactory">The factory responsible for creating
 /// <see cref="IValueConverter{TSource, TDestination}"/> instances, used to convert bound values to the types required
 /// by the target view.</param>
-/// <param name="resolutionScope">Scope for resolving externalized attributes, such as translation keys.</param>
+/// <param name="args">The binding context used to find the appropriate target.</param>
 /// <param name="attribute">The attribute containing the conditional expression.</param>
 public class UnaryCondition(
     IValueSourceFactory valueSourceFactory,
     IValueConverterFactory valueConverterFactory,
-    IResolutionScope resolutionScope,
+    ResolutionContext args,
     IAttribute attribute
 ) : ICondition
 {
@@ -31,12 +30,12 @@ public class UnaryCondition(
     /// <inheritdoc />
     public BindingContext? Context
     {
-        get => context;
+        get => args.Context;
         set
         {
-            if (value != context)
+            if (value != args.Context)
             {
-                context = value;
+                args = args.WithContext(value);
                 wasContextChanged = true;
             }
         }
@@ -45,7 +44,6 @@ public class UnaryCondition(
     /// <inheritdoc />
     public bool Passed { get; private set; }
 
-    private BindingContext? context;
     private IValueSource<bool> valueSource = defaultSource;
     private bool wasContextChanged;
 
@@ -57,7 +55,7 @@ public class UnaryCondition(
             disposable.Dispose();
         }
         Passed = false;
-        context = null;
+        args = null!;
         wasContextChanged = false;
         GC.SuppressFinalize(this);
     }
@@ -68,9 +66,9 @@ public class UnaryCondition(
         using var _ = Trace.Begin(this, nameof(Update));
         if (wasContextChanged)
         {
-            var originalValueType = valueSourceFactory.GetValueType(attribute, null, context);
+            var originalValueType = valueSourceFactory.GetValueType(attribute, null, args);
             var originalValueSource = originalValueType is not null
-                ? valueSourceFactory.GetValueSource(originalValueType, attribute, context, resolutionScope)
+                ? valueSourceFactory.GetValueSource(originalValueType, attribute, args)
                 : null;
             valueSource = originalValueSource is not null
                 ? ConvertedValueSource.Create<bool>(originalValueSource, valueConverterFactory)
